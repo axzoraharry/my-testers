@@ -4,14 +4,16 @@
 
 # mobile-agent-testers
 
-**20 AI testers on 20 different phones, in parallel, on GitHub's free runners.**
+**24 AI testers on 24 different phones (10 Android, 10 iOS, 4 mobile web), in parallel, on GitHub's free runners.**
 
-[![Tests](https://github.com/pierridotite/mobile-agent-testers/actions/workflows/tests.yml/badge.svg)](https://github.com/pierridotite/mobile-agent-testers/actions/workflows/tests.yml)
+[![Tests](https://github.com/axzoraharry/my-testers/actions/workflows/tests.yml/badge.svg)](https://github.com/axzoraharry/my-testers/actions/workflows/tests.yml)
 [![Stars](https://img.shields.io/github/stars/pierridotite/mobile-agent-testers?style=flat)](https://github.com/pierridotite/mobile-agent-testers/stargazers)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 ![iOS + Android](https://img.shields.io/badge/platforms-iOS%20%2B%20Android-blue)
 ![Claude Code plugin](https://img.shields.io/badge/Claude%20Code-plugin-orange)
 [![Paper](https://img.shields.io/badge/paper-Explore--Compile--Replay-18181B)](https://doi.org/10.5281/zenodo.24565285)
+
+<sub>Personal testers repo (`axzoraharry/my-testers`) created from the [pierridotite/mobile-agent-testers](https://github.com/pierridotite/mobile-agent-testers) template.</sub>
 
 **[Examples](docs/examples.md)** · **[Dashboard demo](https://pierridotite.github.io/mobile-agent-testers/)** · **[Compare](docs/compare.md)** · **[FAQ](docs/faq.md)** · **[Personas](personas.json)** · **[Contributing](CONTRIBUTING.md)**
 
@@ -78,7 +80,7 @@ What breaks most often, and how each case shows up on the run page instead of pa
 
 The app under test is treated as untrusted. Each agent can only use the tools of its brief (`adb` on its own disposable emulator, a screenshot script, a typing script) and write under `results/`. Reports, screenshots and traces are encrypted on the runner with your public key; the public log shows counts and statuses only. There is no server and nothing is added to your app. Components and trust boundaries: [docs/architecture.md](docs/architecture.md). Reporting a vulnerability: [SECURITY.md](SECURITY.md).
 
-The tool tests itself: 421 offline tests on Python 3.9 and 3.13 at every push, about 90 of them on these boundaries (symlinks and `..` in archives, XML entities, secrets kept off command lines, the agents' allowed tools). [docs/self-tests.md](docs/self-tests.md)
+The tool tests itself: 529 offline tests on Python 3.9 and 3.13 at every push, about 90 of them on these boundaries (symlinks and `..` in archives, XML entities, secrets kept off command lines, the agents' allowed tools). [docs/self-tests.md](docs/self-tests.md)
 
 ## Adopting it
 

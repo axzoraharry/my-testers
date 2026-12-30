@@ -184,6 +184,12 @@ class Gestures(unittest.TestCase):
         with self.assertRaises(SystemExit):
             browser.numbers(["10", "x"])
 
+    def test_positions_must_be_finite_numbers(self):
+        for bad in (["nan"], ["inf"], ["-inf"], ["10", "NaN"]):
+            with self.subTest(bad=bad):
+                with self.assertRaises(SystemExit):
+                    browser.numbers(bad)
+
 
 class KeyFile(unittest.TestCase):
     def test_rejects_symlink_mocked(self):

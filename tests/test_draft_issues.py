@@ -257,6 +257,22 @@ class ParsingAndEdgeCases(unittest.TestCase):
                  "screens": ["../../secret.txt", "/etc/passwd", "..", ".hidden", "07"]}]}})
             self.assertEqual(draft_issues.load_persona_screenshots(run_dir)[("anna", "bad path")], ["anna/results/anna/07.png"])
 
+    def test_single_digit_screenshot_names_are_zero_padded(self):
+        self.assertEqual(draft_issues.normalize_screenshot_name(1), "01.png")
+        self.assertEqual(draft_issues.normalize_screenshot_name("3"), "03.png")
+        self.assertEqual(draft_issues.normalize_screenshot_name("3.png"), "03.png")
+        self.assertEqual(draft_issues.normalize_screenshot_name(12), "12.png")
+        self.assertEqual(draft_issues.normalize_screenshot_name("05"), "05.png")
+        self.assertEqual(draft_issues.normalize_screenshot_name(True), "")
+        with tempfile.TemporaryDirectory() as d:
+            run_dir = Path(d)
+            write_run(run_dir, {"anna": {"score": 6, "issues": [
+                {"title": "Cut text", "severity": "major", "screen": "Home", "screens": [1, "3", "10"]}]}})
+            self.assertEqual(
+                draft_issues.load_persona_screenshots(run_dir)[("anna", "cut text")],
+                ["anna/results/anna/01.png", "anna/results/anna/03.png", "anna/results/anna/10.png"],
+            )
+
     def test_non_list_issues_in_findings_are_skipped(self):
         with tempfile.TemporaryDirectory() as d:
             run_dir = Path(d)

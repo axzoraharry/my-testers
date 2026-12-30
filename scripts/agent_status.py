@@ -49,15 +49,33 @@ def read(path):
         return ""
 
 
+def _parse_output(raw):
+    if not raw:
+        return None
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        items = []
+        for line in raw.splitlines():
+            line = line.strip()
+            if not line:
+                continue
+            try:
+                obj = json.loads(line)
+            except ValueError:
+                continue
+            if isinstance(obj, dict):
+                items.append(obj)
+        data = items or None
+    if isinstance(data, list):   # some versions print every message (array or NDJSON): the result comes last
+        data = next((m for m in reversed(data) if isinstance(m, dict) and m.get("type") == "result"), None)
+    return data
+
+
 def classify(output_path, errors_path):
     """(status, details) where details has the number of turns and the cost when known."""
     raw, errors = read(output_path).strip(), read(errors_path)
-    try:
-        data = json.loads(raw) if raw else None
-    except ValueError:
-        data = None
-    if isinstance(data, list):   # some versions print every message: the result comes last
-        data = next((m for m in reversed(data) if isinstance(m, dict) and m.get("type") == "result"), None)
+    data = _parse_output(raw)
     details = {}
     if isinstance(data, dict):
         for key in ("num_turns", "total_cost_usd"):
@@ -67,10 +85,24 @@ def classify(output_path, errors_path):
             return "finished", details
         if data.get("subtype") == "error_max_turns":
             return "max_turns", details
-    result = data.get("result") if isinstance(data, dict) else raw
-    text = ("" if result is None else str(result)) + "\n" + errors
+    parts = []
+    if isinstance(data, dict):
+        result = data.get("result")
+        if result is not None:
+            parts.append(str(result))
+        data_errors = data.get("errors")
+        if isinstance(data_errors, list):
+            parts.extend(str(item) for item in data_errors if item is not None)
+        elif data_errors is not None:
+            parts.append(str(data_errors))
+        if data.get("error") is not None:
+            parts.append(str(data.get("error")))
+    else:
+        parts.append(raw)
+    parts.append(errors)
+    text = "\n".join(parts)
     for status, pattern in PATTERNS:
-        if re.search(pattern, str(text), re.I):
+        if re.search(pattern, text, re.I):
             return status, details
     if not isinstance(data, dict):
         return "no_output", details
