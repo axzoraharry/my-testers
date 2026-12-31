@@ -6,13 +6,14 @@ Flags two things a screen reader user or a shaky thumb runs into:
 Elements cut by the edge of a scrolling list or of the screen are skipped,
 and so are big containers, keyboards and system switches. Returns one line,
 or None when the screen passes."""
+import math
 import re
 
 MAX_LISTED = 4
 
 
 def _is_number(v):
-    return isinstance(v, (int, float)) and not isinstance(v, bool)
+    return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v)
 
 
 def _line(noname, small, unit, minimum):
@@ -51,7 +52,7 @@ def _bounds(n):
 
 def _name(n):
     for m in n.iter("node"):
-        t = (m.get("text") or "").strip() or (m.get("content-desc") or "").strip()
+        t = " ".join((m.get("text") or "").split()) or " ".join((m.get("content-desc") or "").split())
         if t:
             return t
     return ""
@@ -102,7 +103,7 @@ def _ios_kind(n):
 
 
 def _ios_name(n):
-    label = (n.get("AXLabel") or n.get("title") or "").strip()
+    label = " ".join((n.get("AXLabel") or n.get("title") or "").split())
     if label:
         return label
     for c in n.get("children") or []:
@@ -133,7 +134,9 @@ def ios(tree, wpt, hpt):
         if isinstance(f, dict):
             x, y, fw, fh = f.get("x"), f.get("y"), f.get("width"), f.get("height")
             if _is_number(x) and _is_number(y) and _is_number(fw) and _is_number(fh) and fw > 0 and fh > 0:
-                box = (x, y, x + fw, y + fh)
+                x2, y2 = x + fw, y + fh
+                if math.isfinite(x2) and math.isfinite(y2):
+                    box = (x, y, x2, y2)
         if box and kind in SCROLLING:
             scrolls = scrolls + [box]
         if box and kind in ACTIVE and n.get("enabled", True) is not False:
@@ -166,11 +169,18 @@ def web(elements, w, h):
     for e in elements:
         if e["kind"] not in ("button", "field"):
             continue
-        box = (e["x"], e["y"], e["x"] + e["w"], e["y"] + e["h"])
-        cx, cy = round(e["x"] + e["w"] / 2), round(e["y"] + e["h"] / 2)
-        if not e["name"] and e["w"] * e["h"] <= 0.4 * w * h:
+        x, y, ew, eh = e.get("x"), e.get("y"), e.get("w"), e.get("h")
+        if not (_is_number(x) and _is_number(y) and _is_number(ew) and _is_number(eh) and ew > 0 and eh > 0):
+            continue
+        x2, y2 = x + ew, y + eh
+        if not (math.isfinite(x2) and math.isfinite(y2)):
+            continue
+        box = (x, y, x2, y2)
+        cx, cy = round(x + ew / 2), round(y + eh / 2)
+        name = " ".join(str(e.get("name") or "").split())
+        if not name and ew * eh <= 0.4 * w * h:
             noname.append((cx, cy))
-        wd, hd = round(e["w"]), round(e["h"])
+        wd, hd = round(ew), round(eh)
         if min(wd, hd) < 24 and not e.get("inline") and not _cut(box, [screen], hd <= wd):
-            small.append((e["name"][:30], wd, hd, cx, cy))
+            small.append((name[:30], wd, hd, cx, cy))
     return _line(noname, small, "px", 24)

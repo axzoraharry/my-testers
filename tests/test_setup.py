@@ -104,6 +104,16 @@ class SetupPowerShell(unittest.TestCase):
         self.assertIn("Remove-Variable plain", self.script)
         self.assertIn("ZeroFreeBSTR", self.script)
 
+    def test_fails_closed_validates_api_key_and_prints_collect_command(self):
+        self.assertIn("https://api.anthropic.com/v1/models", self.script)
+        self.assertIn("scripts/collect.sh", self.script)
+        self.assertGreaterEqual(self.script.count("$LASTEXITCODE"), 8)
+        self.assertIn("Failed to generate private key", self.script)
+        self.assertIn("Failed to set secret ARTIFACT_PASSPHRASE", self.script)
+        self.assertIn("Failed to set secret $name", self.script)
+        self.assertIn("Failed to commit results_public.pem", self.script)
+        self.assertIn("Failed to push results_public.pem", self.script)
+
 
 if __name__ == "__main__":
     unittest.main()

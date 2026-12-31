@@ -4,9 +4,17 @@
 # Default key: the one setup.sh created in ~/.mobile-agent-testers/
 set -euo pipefail
 export PYTHONUTF8=1   # Python on Windows writes cp1252 otherwise: titles in Arabic or Turkish would stop it
+if [ "$#" -lt 1 ] || [ -z "$1" ]; then
+  echo "Usage: bash scripts/collect.sh <run_id> [private_key.pem] [out_dir]" >&2
+  exit 2
+fi
 RUN=$1
 REPO=$(gh repo view --json nameWithOwner -q .nameWithOwner)
 PRIV=${2:-$HOME/.mobile-agent-testers/${REPO//\//_}.pem}; OUT=${3:-runs/$1}
+if [ ! -f "$PRIV" ]; then
+  echo "Private key not found: $PRIV (run ./setup.sh or pass the key path as the second argument)" >&2
+  exit 1
+fi
 # a clean start: what an earlier try left there makes gh refuse to extract ("file exists")
 rm -rf "$OUT/enc"; mkdir -p "$OUT/enc"
 # only the testers' results, one folder each (not the app, which is large, nor the build log)

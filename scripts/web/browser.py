@@ -19,6 +19,7 @@ Only the tools can drive it: each request carries the key that serve writes to a
 import contextlib
 import hmac
 import json
+import math
 import os
 import re
 import secrets
@@ -44,9 +45,12 @@ def host_blocked(url, hosts):
 def numbers(args):
     """The numbers of a gesture's arguments (positions in CSS pixels)."""
     try:
-        return [float(x) for x in args]
-    except ValueError:
-        raise SystemExit(f"positions must be numbers: {' '.join(args)}") from None
+        vals = [float(x) for x in args]
+    except (TypeError, ValueError):
+        raise SystemExit(f"positions must be numbers: {' '.join(str(x) for x in args)}") from None
+    if not all(math.isfinite(v) for v in vals):
+        raise SystemExit(f"positions must be finite numbers: {' '.join(str(x) for x in args)}")
+    return vals
 
 
 def key_file():

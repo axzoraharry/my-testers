@@ -138,10 +138,19 @@ def parse_summary(text):
 
 
 def normalize_screenshot_name(raw):
-    text = str(raw or "").strip()
+    if raw is None or isinstance(raw, bool):
+        return ""
+    text = str(raw).strip()
     if not text or any(c in text for c in ("/", "\\", ":")) or text.startswith(".") or ".." in text:
         return ""
-    return text if Path(text).suffix else f"{text}.png"
+    p = Path(text)
+    if p.suffix:
+        if p.stem.isascii() and p.stem.isdigit() and len(p.stem) == 1:
+            return f"{p.stem.zfill(2)}{p.suffix}"
+        return text
+    if text.isascii() and text.isdigit():
+        return f"{text.zfill(2)}.png"
+    return f"{text}.png"
 
 
 def _is_contained_regular_file(path, root, resolved_root):

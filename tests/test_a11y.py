@@ -81,7 +81,7 @@ class AndroidCheck(unittest.TestCase):
     def test_non_positive_density_skips_size_check(self):
         named = ET.fromstring('<hierarchy><node clickable="true" text="OK" bounds="[100,100][500,300]"/></hierarchy>')
         unnamed = ET.fromstring('<hierarchy><node clickable="true" text="" bounds="[100,100][140,140]"/></hierarchy>')
-        for bad_density in (0, -160):
+        for bad_density in (0, -160, float("nan"), float("inf"), float("-inf")):
             with self.subTest(density=bad_density):
                 self.assertIsNone(a11y.android(named, bad_density, 1080, 2400))
                 self.assertEqual(
@@ -121,6 +121,9 @@ class IosCheck(unittest.TestCase):
             {"type": "Button", "AXLabel": "NoneWidth", "frame": {"x": 10, "y": 10, "width": None, "height": 20}},
             {"type": "Button", "AXLabel": "NoneX", "frame": {"x": None, "y": 10, "width": 20, "height": 20}},
             {"type": "Button", "AXLabel": "MissingXY", "frame": {"width": 20, "height": 20}},
+            {"type": "Button", "AXLabel": "NanX", "frame": {"x": float("nan"), "y": 10, "width": 20, "height": 20}},
+            {"type": "Button", "AXLabel": "InfW", "frame": {"x": 10, "y": 10, "width": float("inf"), "height": 20}},
+            {"type": "Button", "AXLabel": "NegInfY", "frame": {"x": 10, "y": float("-inf"), "width": 20, "height": 20}},
         ]
         for node in malformed:
             with self.subTest(label=node["AXLabel"]):
@@ -154,6 +157,21 @@ class WebCheck(unittest.TestCase):
 
     def test_full_page_layer_with_no_name_is_not_flagged(self):
         self.assertIsNone(a11y.web([el("button", "", 0, 0, 390, 844)], 390, 844))
+
+    def test_non_finite_coordinates_are_ignored(self):
+        bad = [
+            el("button", "NanX", float("nan"), 10, 20, 20),
+            el("button", "InfY", 10, float("inf"), 20, 20),
+            el("button", "InfW", 10, 10, float("inf"), 20),
+            el("button", "NanH", 10, 10, 20, float("nan")),
+        ]
+        self.assertIsNone(a11y.web(bad, 390, 844))
+
+    def test_multiline_label_is_normalized_to_single_line(self):
+        line = a11y.web([el("button", "Close\n  dialog\r\nnow", 10, 100, 20, 20)], 390, 844)
+        self.assertNotIn("\n", line)
+        self.assertNotIn("\r", line)
+        self.assertIn('"Close dialog now" 20x20 px at (20,110)', line)
 
 if __name__ == "__main__":
     unittest.main()

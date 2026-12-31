@@ -339,6 +339,50 @@ class ResultsPipeline(unittest.TestCase):
             self.assertNotEqual(res.returncode, 0, res.stdout + res.stderr)
             self.assertEqual(list(outside.iterdir()), [])
 
+    def test_collect_exits_2_with_usage_on_missing_args(self):
+        for args in ([], [""]):
+            with self.subTest(args=args):
+                res = subprocess.run(
+                    ["bash", str(ROOT / "scripts/collect.sh"), *args],
+                    cwd=self.tmp, capture_output=True, text=True,
+                )
+                self.assertEqual(res.returncode, 2, res.stdout + res.stderr)
+                self.assertIn("Usage:", res.stderr)
+                self.assertNotIn("unbound variable", res.stderr)
+
+    def test_collect_checks_private_key_before_downloading_artifacts(self):
+        with tempfile.TemporaryDirectory() as work:
+            work_path = Path(work)
+            bin_dir = work_path / "bin"
+            bin_dir.mkdir()
+            calls_log = work_path / "gh-calls.log"
+            (bin_dir / "gh").write_text(
+                "#!/usr/bin/env bash\n"
+                'printf \'%s\\n\' "$*" >> "$GH_CALLS_LOG"\n'
+                'case "$1 $2" in\n'
+                '  "repo view") echo "someone/app" ;;\n'
+                '  *) exit 1 ;;\n'
+                "esac\n",
+                encoding="utf-8",
+            )
+            (bin_dir / "gh").chmod(0o755)
+            env = dict(
+                os.environ,
+                PATH=f"{bin_dir}{os.pathsep}{os.environ['PATH']}",
+                GH_CALLS_LOG=str(calls_log),
+            )
+            missing_key = work_path / "does-not-exist.pem"
+            res = subprocess.run(
+                ["bash", str(ROOT / "scripts/collect.sh"), "123", str(missing_key), str(work_path / "run")],
+                cwd=work_path, env=env, capture_output=True, text=True,
+            )
+            self.assertNotEqual(res.returncode, 0)
+            self.assertIn("Private key not found", res.stderr)
+            self.assertIn(str(missing_key), res.stderr)
+            logged = calls_log.read_text(encoding="utf-8")
+            self.assertNotIn("actions/runs", logged)
+            self.assertNotIn("run download", logged)
+
 
 if __name__ == "__main__":
     unittest.main()

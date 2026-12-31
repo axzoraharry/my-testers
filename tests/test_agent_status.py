@@ -94,6 +94,33 @@ class Classify(unittest.TestCase):
             "auth",
         )
 
+    def test_ndjson_multiline_output_picks_final_result(self):
+        ndjson = "\n".join([
+            json.dumps({"type": "system", "subtype": "init"}),
+            json.dumps({"type": "assistant", "message": {"role": "assistant"}}),
+            json.dumps({"type": "result", "subtype": "success", "is_error": False,
+                        "num_turns": 9, "total_cost_usd": 0.18, "result": SECRET_TEXT}),
+        ])
+        status, details = self.status(ndjson)
+        self.assertEqual(status, "finished")
+        self.assertEqual(details, {"num_turns": 9, "total_cost_usd": 0.18})
+
+    def test_errors_array_classifies_auth_credit_and_rate_limit(self):
+        cases = [
+            ("auth", ['API Error: 401 {"type":"error","error":{"type":"authentication_error"}}']),
+            ("credit", ["Credit balance is too low"]),
+            ("rate_limit", ['API Error: 429 {"type":"rate_limit_error"}']),
+        ]
+        for expected, errs in cases:
+            with self.subTest(expected=expected):
+                payload = {"type": "result", "subtype": "error_during_execution",
+                           "is_error": True, "num_turns": 1, "errors": errs}
+                status, details = self.status(payload)
+                self.assertEqual(status, expected)
+                self.assertEqual(details, {"num_turns": 1})
+                ndjson = json.dumps({"type": "system"}) + "\n" + json.dumps(payload)
+                self.assertEqual(self.status(ndjson)[0], expected)
+
 
 class Output(unittest.TestCase):
     def run_script(self, output, errors="", env=None):
